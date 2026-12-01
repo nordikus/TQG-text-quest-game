@@ -25,7 +25,11 @@ func _ready() -> void:
 func _keep_elevations() -> void:
 	var dressed := STONE.lightened(0.13)
 	for height in [0.42, 6.18, 12.35]:
-		_box("DressedStoneCourse", Vector3(0, height, -75.56), Vector3(64.78, 0.19, 0.25), dressed)
+		if height == 6.18:
+			for x in [-19.30, 19.30]:
+				_box("DressedStoneCourse", Vector3(x, height, -76.51), Vector3(26.18, 0.19, 0.25), dressed)
+		else:
+			_box("DressedStoneCourse", Vector3(0, height, -76.51), Vector3(64.78, 0.19, 0.25), dressed)
 		for x in [-32.46, 32.46]:
 			_box("DressedStoneCourse", Vector3(x, height, -61.08), Vector3(0.25, 0.19, 29.08), dressed)
 	for x in [-28.3, -12.0, 12.0, 28.3]:

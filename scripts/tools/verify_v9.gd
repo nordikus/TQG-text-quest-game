@@ -205,6 +205,9 @@ func _run_verification() -> void:
 		all_passed = false
 	if not _verify_throne_cache(space_state):
 		all_passed = false
+	var throne_wall := clearing.get_node("CastleFacade/MainKeep/KeepWallNorth") as Node3D
+	if not _verify_throne_windows(throne_wall, space_state):
+		all_passed = false
 	if not _verify_gate_wall_walk(space_state):
 		all_passed = false
 	var courtyard_paving := clearing.get_node("CastleFacade/FrontBaileyPaving") as MeshInstance3D
@@ -441,6 +444,28 @@ func _verify_throne_cache(space: PhysicsDirectSpaceState3D) -> bool:
 		push_error("FAIL: The royal draft must be reachable from the gallery above the entrance.")
 		return false
 	print("PASS: The window sill leads to a supported gallery and a reachable royal draft.")
+	return true
+
+func _verify_throne_windows(wall: Node3D, space: PhysicsDirectSpaceState3D) -> bool:
+	var pane_count := 0
+	for node in wall.get_children():
+		if node is not StaticBody3D:
+			continue
+		var pane := node as StaticBody3D
+		var inside := pane.to_global(Vector3(0.18, 2.5, 1.4))
+		var outside := pane.to_global(Vector3(0.18, 2.5, -1.4))
+		var inward := space.intersect_ray(PhysicsRayQueryParameters3D.create(outside, inside))
+		var outward := space.intersect_ray(PhysicsRayQueryParameters3D.create(inside, outside))
+		if inward.get("collider") != pane or outward.get("collider") != pane:
+			push_error("FAIL: Window cutout or glazing is blocked at %s." % pane.global_position)
+			return false
+		pane_count += 1
+	var between := wall.to_global(Vector3(0, 7.65 - wall.position.y, 1.4))
+	var mullion := space.intersect_ray(PhysicsRayQueryParameters3D.create(between, between + Vector3.FORWARD * 2.8))
+	if pane_count != 6 or mullion.get("collider") != wall:
+		push_error("FAIL: The throne wall needs three paired windows and intact masonry between the panes.")
+		return false
+	print("PASS: Six throne window cutouts have glazing collision and intact intervening masonry.")
 	return true
 
 func _verify_gate_wall_walk(space: PhysicsDirectSpaceState3D) -> bool:
