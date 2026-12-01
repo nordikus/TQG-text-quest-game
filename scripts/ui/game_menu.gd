@@ -11,6 +11,8 @@ var _title: Label
 var _confirmation: Callable
 
 func _ready() -> void:
+	if not in_game:
+		Music.set_burned_route(false)
 	var screen := Control.new()
 	add_child(screen)
 	screen.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

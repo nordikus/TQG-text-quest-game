@@ -19,6 +19,7 @@ func _verify() -> void:
 	_save._save_directory = _temp.get_current_dir()
 	change_scene_to_file(_save.MAIN_MENU)
 	await scene_changed
+	_check_score("project_tqg_peaceful", "The title menu starts the looping peaceful track.")
 	TranslationServer.set_locale("ru")
 	_check(TranslationServer.translate("Новая игра") == "Новая игра", "Russian keeps the original menu text.")
 	TranslationServer.set_locale("en")
@@ -34,12 +35,14 @@ func _verify() -> void:
 	var player := current_scene.get_node("Player") as CharacterBody3D
 	var world := current_scene.get_node("WorldChanger")
 	var panel := player.get_node("QuestPanel")
+	_check_score("project_tqg_peaceful", "A new game keeps the peaceful track before the choice.")
 	panel.open_quest("burning_grove")
 	_check(panel.title_label.text == "The Burning Grove" and panel.choices_container.get_child(0).text == "Put out the fire",
 		"An English quest and its choice appear in the actual quest UI.")
-	panel.close_quest()
+	_check_quest_art(panel)
 	_quest.complete_quest("burning_grove", "pass_by")
 	await create_timer(3.7).timeout
+	_check_score("project_tqg", "Ash switches to the fire track.")
 	_inventory.add_item("throne_hall_key")
 	_inventory.add_item("star_crystal_shard")
 	_inventory.add_item("chapel_lore_note")
@@ -56,6 +59,7 @@ func _verify() -> void:
 	await _press_escape()
 	_check(paused and player.get_node("../GameMenu").visible, "Escape opens the in-game pause menu.")
 	var menu := current_scene.get_node("GameMenu")
+	_check_score("project_tqg", "Pausing on Ash keeps its score.")
 	_press_button(menu, "Сохранить игру")
 	_press_button(menu, "Сохранить")
 	_check(_save.slot_info("manual").get("ending") == "pass_by", "The pause menu writes the manual Ash save.")
@@ -71,8 +75,10 @@ func _verify() -> void:
 
 	_quest.reset_quest("burning_grove")
 	world.reset_world()
+	_check_score("project_tqg_peaceful", "Rewriting restores the peaceful track.")
 	_quest.complete_quest("burning_grove", "extinguish_fire")
 	await create_timer(3.75).timeout
+	_check_score("project_tqg_peaceful", "Life uses the peaceful track.")
 	world.bridge_seal.interact()
 	await create_timer(0.6).timeout
 	player.global_position = Vector3(-10.0, 0.2, -32.0)
@@ -93,6 +99,7 @@ func _verify() -> void:
 	await _frames(12)
 	world = current_scene.get_node("WorldChanger")
 	player = current_scene.get_node("Player")
+	_check_score("project_tqg", "Loading an Ash save restores the fire track.")
 	_check(player.global_position.is_equal_approx(manual_position) and absf(player.rotation.y - 1.12) < 0.01
 		and absf(player.get_node("Camera3D").rotation.x + 0.31) < 0.01,
 		"The manual load restores position and view direction.")
@@ -107,6 +114,7 @@ func _verify() -> void:
 
 	_check(_save.return_to_menu(), "Returning to the title screen succeeds.")
 	await scene_changed
+	_check_score("project_tqg_peaceful", "Returning to the title menu restores the peaceful track.")
 	_press_button(current_scene, "Продолжить")
 	await scene_changed
 	await _frames(12)
@@ -127,6 +135,32 @@ func _verify() -> void:
 	_check(not _save.load_slot("manual") and _save.latest_slot() == "auto"
 		and _quest.completed_quests.is_empty(), "An incompatible save leaves the active run intact.")
 	quit(0 if _passed else 1)
+
+func _check_score(track: String, message: String) -> void:
+	var player := root.get_node("Music")._current as AudioStreamPlayer
+	var stream := player.stream as AudioStreamMP3 if player else null
+	_check(player != null and player.playing and stream != null and stream.loop
+		and stream.resource_path.get_file() == track + ".mp3", message)
+
+func _check_quest_art(panel: Node) -> void:
+	var matches := true
+	for entry in [
+		["burning_grove", "grove_open", "grove_life", "grove_ash"],
+		["deal_at_the_throne", "throne_open", "throne_accept", "throne_reject"],
+	]:
+		for choice in [0, 1]:
+			panel.open_quest(entry[0])
+			matches = matches and _shows_illustration(panel, entry[1])
+			(panel.choices_container.get_child(choice) as Button).pressed.emit()
+			matches = matches and _shows_illustration(panel, entry[choice + 2])
+			panel.close_quest()
+	_check(matches and panel.illustration.texture == null,
+		"Both quest panels show the correct art for the opening and both choices.")
+
+func _shows_illustration(panel: Node, image_name: String) -> bool:
+	var art := panel.illustration as TextureRect
+	return (art.is_visible_in_tree() and art.texture != null
+		and art.texture.resource_path.get_file() == image_name + ".webp")
 
 func _frames(count: int) -> void:
 	for i in count:

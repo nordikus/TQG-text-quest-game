@@ -24,3 +24,8 @@ All recordings below are used under [CC0 1.0](https://creativecommons.org/public
 - Portcullis chain by bart. [Chain winch sounds](https://opengameart.org/content/chain-winch-sounds)
 - Pickups, magic and the sound of the Great Tree rising by rubberduck. [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx)
 - Menu click by Kenney. [Interface Sounds](https://kenney.nl/assets/interface-sounds)
+
+## Music and quest illustrations
+
+- `Project_tqg_peaceful` and `Project_tqg` and the three Burning Grove illustrations were supplied for the project.
+- The three Deal at the Throne illustrations were generated with OpenAI ImageGen using the supplied visual references.

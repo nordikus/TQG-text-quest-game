@@ -166,6 +166,7 @@ func _reset_landmarks() -> void:
 			child.position.y = -5.0
 
 func _set_castle_state(life: bool, burned: bool) -> void:
+	Music.set_burned_route(burned)
 	for surface in courtyard_surfaces:
 		var material := surface.get_active_material(0) as ShaderMaterial
 		if material:

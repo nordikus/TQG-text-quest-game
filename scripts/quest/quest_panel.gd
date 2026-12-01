@@ -2,7 +2,9 @@ extends CanvasLayer
 
 @onready var panel_container: PanelContainer = $PanelContainer
 @onready var title_label: Label = $PanelContainer/VBoxContainer/Header/TitleLabel
-@onready var text_label: RichTextLabel = $PanelContainer/VBoxContainer/ContentScroll/TextLabel
+@onready var illustration: TextureRect = $PanelContainer/VBoxContainer/Illustration
+@onready var content_scroll: ScrollContainer = $PanelContainer/VBoxContainer/ContentScroll
+@onready var text_label: RichTextLabel = content_scroll.get_node("TextLabel")
 @onready var choices_container: VBoxContainer = $PanelContainer/VBoxContainer/ChoicesContainer
 @onready var close_button: Button = $PanelContainer/VBoxContainer/Header/CloseButton
 @onready var rewrite_panel: CenterContainer = $RewriteConfirmation
@@ -19,6 +21,20 @@ func _ready():
 	close_button.pressed.connect(close_quest)
 	cancel_rewrite.pressed.connect(close_quest)
 	rewrite_buttons.get_node("Confirm").pressed.connect(_confirm_rewrite)
+	get_viewport().size_changed.connect(_fit_panel)
+	_fit_panel()
+
+func _fit_panel() -> void:
+	var available := get_viewport().get_visible_rect().size - Vector2(32, 32)
+	var height := minf(available.y, 770.0)
+	var art_height := clampf(height - 330.0, 94.0, 440.0)
+	var width := minf(available.x, maxf(600.0, art_height * (16.0 / 9.0) + 40.0))
+	illustration.custom_minimum_size.y = art_height
+	var half_size := Vector2(width, height) * 0.5
+	panel_container.offset_left = -half_size.x
+	panel_container.offset_top = -half_size.y
+	panel_container.offset_right = half_size.x
+	panel_container.offset_bottom = half_size.y
 
 func _unhandled_input(event: InputEvent):
 	if visible and event.is_action_pressed("ui_cancel"):
@@ -59,6 +75,7 @@ func _show_panel() -> void:
 func close_quest():
 	_rewrite_action = Callable()
 	rewrite_panel.hide()
+	illustration.texture = null
 	hide_panel()
 	GameManager.ui_open = false
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -74,9 +91,14 @@ func _display_node(node_id: String):
 		return
 
 	var node_data: Dictionary = nodes[node_id]
+	var art_path: String = node_data.get("image", "")
+	illustration.texture = load(art_path) as Texture2D if not art_path.is_empty() else null
+	illustration.visible = illustration.texture != null
 	text_label.text = tr(node_data.get("text", ""))
+	content_scroll.scroll_vertical = 0
 
 	for child in choices_container.get_children():
+		choices_container.remove_child(child)
 		child.queue_free()
 
 	var choices: Array = node_data.get("choices", [])
