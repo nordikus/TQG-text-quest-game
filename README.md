@@ -4,7 +4,7 @@ A first-person adventure for Game Off 2026. Explore a forest and its castle, pie
 
 ## Play on Windows
 
-Download the Windows x64 ZIP from [GitHub Releases](https://github.com/nordikus/TQG-text-quest-game/releases/latest). Extract the archive and run `TQG.exe`. Keep `TQG.pck` in the same folder.
+Download the Windows x64 ZIP from [GitHub Releases](https://github.com/nordikus/TQG-text-quest-game/releases/latest). Extract the archive and run the game executable. Keep its `.pck` file in the same folder.
 
 **Controls** — WASD to move, mouse to look, Space to jump, E to interact, Tab to open the inventory, and Esc to pause or save.
 
