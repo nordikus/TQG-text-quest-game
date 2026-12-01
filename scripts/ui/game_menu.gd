@@ -9,6 +9,8 @@ var in_game := false
 var _contents: VBoxContainer
 var _title: Label
 var _confirmation: Callable
+var _settings_open := false
+var _settings_button: Button
 
 func _ready() -> void:
 	if not in_game:
@@ -78,7 +80,13 @@ func _ready() -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not in_game or not event.is_action_pressed("ui_cancel"):
+	if not event.is_action_pressed("ui_cancel"):
+		return
+	if visible and _settings_open:
+		_close_settings()
+		get_viewport().set_input_as_handled()
+		return
+	if not in_game:
 		return
 	if visible:
 		if _confirmation.is_valid():
@@ -97,6 +105,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func show_home() -> void:
 	_confirmation = Callable()
+	_settings_open = false
 	_clear_contents()
 	_title.text = "Пауза" if in_game else "Летопись судьбы"
 	var first: Button
@@ -104,6 +113,7 @@ func show_home() -> void:
 		first = _button("Вернуться в игру", _resume)
 		_button("Сохранить игру", _open_save)
 		_button("Загрузить игру", _show_load)
+		_settings_button = _button("Настройки", _show_settings)
 		_button("Главное меню", _confirm_main_menu)
 	else:
 		var latest := SaveManager.latest_slot()
@@ -111,6 +121,7 @@ func show_home() -> void:
 		first.disabled = latest.is_empty()
 		var new_game := _button("Новая игра", _start)
 		_button("Загрузить игру", _show_load)
+		_settings_button = _button("Настройки", _show_settings)
 		_button("Выход", get_tree().quit)
 		if first.disabled:
 			first = new_game
@@ -126,9 +137,63 @@ func show_home() -> void:
 	languages.select(1 if TranslationServer.get_locale() == "en" else 0)
 	languages.item_selected.connect(func(index: int):
 		SoundEffects.play_ui(&"ui", -22.0)
-		GameManager.set_language("en" if index == 1 else "ru"))
+		Settings.set_language("en" if index == 1 else "ru"))
 	language.add_child(languages)
 	_focus(first)
+
+func _show_settings() -> void:
+	_settings_open = true
+	_clear_contents()
+	_title.text = "Настройки"
+	_contents.add_child(_label("Режим экрана", 16, PAPER))
+	var mode := OptionButton.new()
+	mode.name = "WindowMode"
+	mode.custom_minimum_size.y = 41
+	mode.add_item("Оконный")
+	mode.add_item("Полноэкранный")
+	mode.select(1 if Settings.is_fullscreen() else 0)
+	mode.item_selected.connect(func(index: int):
+		SoundEffects.play_ui(&"ui", -22.0)
+		Settings.set_fullscreen(index == 1))
+	_contents.add_child(mode)
+	_volume_slider("Звуковые эффекты", Settings.SOUNDS_BUS, "SoundVolume")
+	_volume_slider("Музыка", Settings.MUSIC_BUS, "MusicVolume")
+	_button("Назад", _close_settings)
+	_focus(mode)
+
+func _close_settings() -> void:
+	show_home()
+	_focus(_settings_button)
+
+func _volume_slider(title: String, bus: StringName, control_name: String) -> void:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	_contents.add_child(row)
+	var caption := _label(title, 16, PAPER)
+	caption.custom_minimum_size.x = 0
+	caption.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(caption)
+	var readout := Label.new()
+	readout.custom_minimum_size.x = 52
+	readout.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	readout.add_theme_color_override("font_color", GOLD)
+	row.add_child(readout)
+	var slider := HSlider.new()
+	slider.name = control_name
+	slider.custom_minimum_size.y = 26
+	slider.max_value = 100
+	slider.step = 1
+	slider.value = Settings.volume_percent(bus)
+	readout.text = "%d%%" % roundi(slider.value)
+	slider.value_changed.connect(func(value: float):
+		var percent := roundi(value)
+		readout.text = "%d%%" % percent
+		Settings.set_volume_percent(bus, percent))
+	if bus == Settings.SOUNDS_BUS:
+		slider.drag_ended.connect(func(changed: bool):
+			if changed:
+				SoundEffects.play_ui(&"ui", -22.0))
+	_contents.add_child(slider)
 
 func _show_load() -> void:
 	_clear_contents()
@@ -226,9 +291,9 @@ func _clear_contents() -> void:
 		_contents.remove_child(child)
 		child.queue_free()
 
-func _focus(button: Button) -> void:
-	if button.is_visible_in_tree():
-		button.grab_focus()
+func _focus(control: Control) -> void:
+	if control.is_visible_in_tree():
+		control.grab_focus()
 
 func _show_error(message: String) -> void:
 	_contents.add_child(_label(message, 15, GOLD))
@@ -278,6 +343,18 @@ func _menu_theme() -> Theme:
 		theme.set_stylebox("pressed", type, _button_style(Color("#38443b"), GOLD))
 		theme.set_stylebox("disabled", type, _button_style(Color("#18232184"), Color("#565e50")))
 		theme.set_stylebox("focus", type, _button_style(Color.TRANSPARENT, GOLD))
+	var track := StyleBoxFlat.new()
+	track.bg_color = Color("#333f36")
+	track.set_corner_radius_all(2)
+	track.content_margin_top = 3.0
+	track.content_margin_bottom = 3.0
+	theme.set_stylebox("slider", "HSlider", track)
+	var fill := track.duplicate() as StyleBoxFlat
+	fill.bg_color = Color("#ac9065")
+	theme.set_stylebox("grabber_area", "HSlider", fill)
+	var highlight := fill.duplicate() as StyleBoxFlat
+	highlight.bg_color = GOLD
+	theme.set_stylebox("grabber_area_highlight", "HSlider", highlight)
 	return theme
 
 func _button_style(fill: Color, outline: Color) -> StyleBoxFlat:

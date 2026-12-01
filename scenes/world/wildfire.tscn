@@ -77,6 +77,7 @@ volume_db = -17.0
 unit_size = 5.0
 max_db = -12.0
 max_distance = 24.0
+bus = &"Sounds"
 
 [node name="Smoke" type="CPUParticles3D" parent="."]
 position = Vector3(0, 1.7, 0)

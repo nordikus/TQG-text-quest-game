@@ -1,7 +1,6 @@
 extends Node
 
 const EnglishText := preload("res://scripts/autoload/english_text.gd")
-const SETTINGS_PATH := "user://settings.cfg"
 
 signal interaction_prompt_changed(prompt: String)
 signal interaction_prompt_cleared
@@ -22,18 +21,8 @@ func _ready():
 		russian.add_message(source, source)
 	TranslationServer.add_translation(english)
 	TranslationServer.add_translation(russian)
-	var settings := ConfigFile.new()
-	settings.load(SETTINGS_PATH)
-	var locale: String = settings.get_value("display", "language", "en")
-	TranslationServer.set_locale("ru" if locale == "ru" else "en")
+	TranslationServer.set_locale(Settings.language())
 	_register_inputs()
-
-func set_language(locale: String) -> void:
-	TranslationServer.set_locale(locale)
-	var settings := ConfigFile.new()
-	settings.load(SETTINGS_PATH)
-	settings.set_value("display", "language", locale)
-	settings.save(SETTINGS_PATH)
 
 func open_quest(quest_id: String):
 	if quest_panel and quest_panel.has_method("open_quest"):

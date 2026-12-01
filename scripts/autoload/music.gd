@@ -38,5 +38,6 @@ func set_burned_route(burned: bool) -> void:
 
 func _set_up(player: AudioStreamPlayer, stream: AudioStreamMP3) -> void:
 	stream.loop = true
+	player.bus = Settings.MUSIC_BUS
 	player.stream = stream
 	add_child(player)

@@ -18,6 +18,7 @@ func _ready() -> void:
 	var birds := FOREST
 	birds.loop = true
 	_forest.stream = birds
+	_forest.bus = Settings.SOUNDS_BUS
 	_forest.volume_db = -45.0
 	add_child(_forest)
 	_forest.play()
@@ -25,6 +26,7 @@ func _ready() -> void:
 	var water := SPRING
 	water.loop = true
 	_spring.stream = water
+	_spring.bus = Settings.SOUNDS_BUS
 	_spring.position = Vector3(-4.95, 0.15, -35.85)
 	_spring.volume_db = -19.0
 	_spring.unit_size = 2.5

@@ -32,6 +32,7 @@ collide_with_bodies = true
 script = ExtResource("2_ir")
 
 [node name="Footsteps" type="AudioStreamPlayer" parent="."]
+bus = &"Sounds"
 script = ExtResource("7_steps")
 
 [node name="HUD" parent="." instance=ExtResource("3_hud")]
